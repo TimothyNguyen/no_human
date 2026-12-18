@@ -200,6 +200,44 @@ def test_default_utility_model_reads_the_configured_value(tmp_path, monkeypatch)
 
 
 @pytest.mark.usefixtures("isolated_env_file")
+def test_default_utility_model_prefers_the_omnigent_launch_model(monkeypatch):
+    """Opspace operators pick the model once; native intake must use it."""
+    import sys
+    import types
+
+    from no_human.intake.evaluator import _default_utility_model
+
+    package = types.ModuleType("omnigent")
+    package.__path__ = []
+    module = types.ModuleType("omnigent.config")
+    module.load_effective_config = lambda: {
+        "opencode_model": "opencode-go/deepseek-v4.1-flash"
+    }
+    monkeypatch.setitem(sys.modules, "omnigent", package)
+    monkeypatch.setitem(sys.modules, "omnigent.config", module)
+    assert _default_utility_model() == "opencode-go/deepseek-v4.1-flash"
+
+
+@pytest.mark.usefixtures("isolated_env_file")
+def test_default_utility_model_prefers_the_portable_model_override(monkeypatch):
+    import sys
+    import types
+
+    from no_human.intake.evaluator import _default_utility_model
+
+    package = types.ModuleType("omnigent")
+    package.__path__ = []
+    module = types.ModuleType("omnigent.config")
+    module.load_effective_config = lambda: {
+        "model": "portable-model",
+        "opencode_model": "harness-model",
+    }
+    monkeypatch.setitem(sys.modules, "omnigent", package)
+    monkeypatch.setitem(sys.modules, "omnigent.config", module)
+    assert _default_utility_model() == "portable-model"
+
+
+@pytest.mark.usefixtures("isolated_env_file")
 def test_default_utility_model_falls_back_to_the_shipped_default_when_config_is_unreadable(
         tmp_path, monkeypatch):
     """The fallback must never raise — every call site here is advisory."""
