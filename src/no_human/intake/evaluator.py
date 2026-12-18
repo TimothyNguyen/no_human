@@ -355,6 +355,21 @@ def _default_utility_model() -> str:
     floor, not the policy.
     """
     from ..config import CONFIG_PATH, DEFAULT_CONFIG, load_config
+
+    # Prefer the Omnigent launch model as the utility model: operators pick it
+    # once in Opspace, and intake work should run on that same configured model
+    # instead of a separate literal. ``opencode_model`` is the harness-selected
+    # key; ``model`` is the portable override.
+    try:
+        from omnigent.config import load_effective_config
+
+        effective = load_effective_config()
+        for key in ("model", "opencode_model"):
+            value = effective.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+    except Exception:
+        pass
     try:
         # Pass CONFIG_PATH explicitly — load_config()'s no-arg default binds
         # at module-def time, so a test (or a future caller) that repoints
